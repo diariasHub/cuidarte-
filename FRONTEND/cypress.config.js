@@ -51,6 +51,8 @@ function escribirResultados(results) {
 // Objeto de configuración plano: Cypress se ejecuta con npx en el CI y no
 // está instalado como dependencia, así que no se importa defineConfig.
 export default {
+  // URL de la API del backend levantado en el CI (etapa 4)
+  env: { apiUrl: "http://localhost:4000" },
   e2e: {
     baseUrl: "http://127.0.0.1:5173",
     supportFile: false,

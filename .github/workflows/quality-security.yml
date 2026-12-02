@@ -5,13 +5,17 @@ name: CI DevSecOps - Cuidarte+
 # o se cancela, las siguientes quedan en "skipped" y el CI NO se completa.
 on:
   push:
-    branches: [qa]
+    branches: [qa, qa-v2]
   pull_request:
-    branches: [qa]
+    branches: [qa, qa-v2]
   workflow_dispatch:
     inputs:
       forzar_fallo:
         description: "Demostración: forzar un fallo en la etapa 1 para ver el corte del pipeline"
+        type: boolean
+        default: false
+      diagnostico:
+        description: "Regresión: ejecutar todas las etapas aunque una falle (para comparar versiones)"
         type: boolean
         default: false
 
@@ -60,6 +64,7 @@ jobs:
     name: "2 · SAST (ESLint)"
     runs-on: ubuntu-latest
     needs: build-unit
+    if: ${{ !cancelled() && (needs.build-unit.result == 'success' || inputs.diagnostico == true) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +88,7 @@ jobs:
     name: "3 · Dependencias (Snyk)"
     runs-on: ubuntu-latest
     needs: sast
+    if: ${{ !cancelled() && (needs.sast.result == 'success' || inputs.diagnostico == true) }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +119,7 @@ jobs:
     name: "4 · Pruebas E2E (Cypress)"
     runs-on: ubuntu-latest
     needs: dependencias
+    if: ${{ !cancelled() && (needs.dependencias.result == 'success' || inputs.diagnostico == true) }}
     timeout-minutes: 15
     services:
       postgres:
@@ -186,6 +193,7 @@ jobs:
     name: "5 · DAST (OWASP ZAP Baseline)"
     runs-on: ubuntu-latest
     needs: e2e
+    if: ${{ !cancelled() && (needs.e2e.result == 'success' || inputs.diagnostico == true) }}
     timeout-minutes: 15
     services:
       postgres:
