@@ -6,26 +6,29 @@ WORKDIR /app
 # Argumento para la URL de la API
 ARG VITE_API_URL=http://localhost:4000
 
-# Copiar archivos de dependencias
-COPY package*.json ./
+# En el build de Docker no hay TTY: sin esto npm casi no imprime nada
+# y el paso parece detenido mientras descarga dependencias.
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
+    NPM_CONFIG_FUND=false \
+    NPM_CONFIG_AUDIT=false \
+    NPM_CONFIG_PROGRESS=false \
+    NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000 \
+    NPM_CONFIG_FETCH_TIMEOUT=300000
 
-# Limpiar completamente e instalar dependencias
-# Esto soluciona problemas con dependencias opcionales de rollup y esbuild
-RUN rm -rf node_modules package-lock.json && \
-    npm install && \
-    npm install @rollup/rollup-linux-x64-gnu --save-optional && \
-    npm rebuild esbuild
+# Copiar archivos de dependencias (incluye package-lock.json)
+COPY package.json package-lock.json ./
+
+# El lockfile ya incluye @rollup/rollup-linux-x64-gnu y el binario de esbuild.
+# npm ci instala exactamente eso, sin resolver el árbol de nuevo.
+RUN npm ci --no-audit --no-fund --progress=false --loglevel info
 
 # Copiar código fuente
 COPY . .
 
 # Establecer variable de entorno para el build
 ENV VITE_API_URL=${VITE_API_URL}
-
-# Reinstalar esbuild después de copiar todo para asegurar compatibilidad
-RUN rm -rf node_modules/.cache && \
-    npm rebuild esbuild --force || \
-    (npm uninstall esbuild && npm install esbuild)
 
 # Construir la aplicación
 RUN npm run build
@@ -44,4 +47,3 @@ EXPOSE 80
 
 # Comando para iniciar nginx
 CMD ["nginx", "-g", "daemon off;"]
-

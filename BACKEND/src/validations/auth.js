@@ -21,7 +21,7 @@ const registerSchema = yup.object().shape({
   password: yup
     .string()
     .required("La contraseña es requerida")
-    .min(12, "La contraseña debe tener al menos 12 caracteres"),
+    .min(6, "La contraseña debe tener al menos 6 caracteres"),
   correo: yup
     .string()
     .required("El correo es requerido")

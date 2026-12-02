@@ -1,14 +1,14 @@
 services:
-  cuidarteplus-postgres-ev:
+  cuidarteplus-postgres-et:
     image: postgres:15-alpine
-    container_name: cuidarteplus-postgres-ev
+    container_name: cuidarteplus-postgres-et
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-cuidarteplus}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "${PORT_POSTGRES:-15442}:5432"
+      - "${PORT_POSTGRES:-15443}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./BACKEND/sql/dump-cuidarteplus.sql:/tmp/dump-cuidarteplus.sql:ro
@@ -22,22 +22,22 @@ services:
       - cuidarteplus-network
     restart: unless-stopped
 
-  cuidarteplus-backend-ev:
+  cuidarteplus-backend-et:
     build:
       context: ./BACKEND
       dockerfile: Dockerfile
-    container_name: cuidarteplus-backend-ev
+    container_name: cuidarteplus-backend-et
     hostname: cuidarteplus-api
     environment:
       - PORT=4000
-      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@cuidarteplus-postgres-ev:5432/${POSTGRES_DB:-cuidarteplus}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@cuidarteplus-postgres-et:5432/${POSTGRES_DB:-cuidarteplus}
       - NODE_ENV=${NODE_ENV:-production}
       - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
       - FRONTEND_URL=http://localhost:${PORT_FRONTEND:-3333}
     ports:
-      - "${PORT_BACKEND:-4444}:4000"
+      - "${PORT_BACKEND:-4445}:4000"
     depends_on:
-      cuidarteplus-postgres-ev:
+      cuidarteplus-postgres-et:
         condition: service_healthy
     volumes:
       - ./BACKEND/uploads:/app/uploads
@@ -45,18 +45,18 @@ services:
       - cuidarteplus-network
     restart: unless-stopped
 
-  cuidarteplus-frontend-ev:
+  cuidarteplus-frontend-et:
     build:
       context: ./FRONTEND
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: "http://localhost:${PORT_BACKEND:-4444}"
-    container_name: cuidarteplus-frontend-ev
+        VITE_API_URL: "http://localhost:${PORT_BACKEND:-4445}"
+    container_name: cuidarteplus-frontend-et
     hostname: cuidarteplus-web
     ports:
       - "${PORT_FRONTEND:-3333}:80"
     depends_on:
-      - cuidarteplus-backend-ev
+      - cuidarteplus-backend-et
     networks:
       - cuidarteplus-network
     restart: unless-stopped
