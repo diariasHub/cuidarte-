@@ -147,7 +147,8 @@ describe("Regresión v2 - Cuidarte+", () => {
         method: "PUT",
         url: `${API}/usuarios/2`,
         headers: { Authorization: `Bearer ${token}` },
-        body: { rol_id: 1 },
+        // Se incluye un campo válido para que la petición pase la validación y se evalúe el permiso.
+        body: { correo: "medico@cuidarteplus.com", rol_id: 1 },
         failOnStatusCode: false,
       })
         .its("status")
